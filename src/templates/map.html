@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Air Quality Map</title>
+    <meta charset="utf-8" />
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        #map { height: 500px; width: 100%; border-radius: 6px; }
+        #info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        #results {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e8f4e8;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Drag the Marker to Find Air Quality Innit</h1>
+
+<div id="map"></div>
+<div id="info">Drag the marker to a location...</div>
+<div id="results"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // 1. Set up the map, centered on DigiPen
+    const initialCoords = [47.6886, -122.1502];
+    const map = L.map('map').setView(initialCoords, 5);
+
+    // 2. Add OpenStreetMap tiles (no API key needed)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 3. Add a draggable marker
+    const marker = L.marker(initialCoords, { draggable: true }).addTo(map);
+
+    // 4. When the user finishes dragging, grab coords and query Flask
+    marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        document.getElementById('info').innerText =
+            `Selected: Lat ${pos.lat.toFixed(4)}, Lng ${pos.lng.toFixed(4)}`;
+        fetchAirQuality(pos.lat, pos.lng);
+    });
+
+    // 5. Fetch air quality data from your Flask backend
+    function fetchAirQuality(lat, lng) {
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = 'Loading...';
+
+        fetch(`/aqi/coords?lat=${lat}&lng=${lng}&radius=25000`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    resultsDiv.innerHTML =
+                        `<p style="color:red;">${data.error}</p>`;
+                    return;
+                }
+
+                const locations = data.results || [];
+
+                if (locations.length === 0) {
+                    resultsDiv.innerHTML =
+                        '<p>No monitoring stations found nearby.</p>';
+                    return;
+                }
+
+                let html = `<h3>Found ${locations.length} station(s)</h3><ul>`;
+                locations.forEach(loc => {
+                    const country = loc.country ? loc.country.name : 'Unknown';
+                    html += `<li><strong>${loc.name}</strong> (${country})`;
+
+                    if (loc.sensors && loc.sensors.length > 0) {
+                        html += '<ul>';
+                        loc.sensors.forEach(sensor => {
+                            const p = sensor.parameter;
+                            html += `<li>${p.displayName || p.name} (${p.units})</li>`;
+                        });
+                        html += '</ul>';
+                    }
+                    html += '</li>';
+                });
+                html += '</ul>';
+                resultsDiv.innerHTML = html;
+            })
+            .catch(err => {
+                resultsDiv.innerHTML =
+                    `<p style="color:red;">Error: ${err.message}</p>`;
+            });
+    }
+
+    // 6. Load results for the initial position on page load
+    fetchAirQuality(initialCoords[0], initialCoords[1]);
+</script>
+
+</body>
+</html>
