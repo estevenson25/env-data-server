@@ -1,0 +1,23 @@
+# Tell Docker Compose which version of the syntax to use 
+# This is now obsolete as Compose always uses most recent schema to validate - we should test it without
+
+
+# 'services' is where the different pieces of our app are defined
+# Right now that piece is just the web server
+services:
+  web:
+    # The period (.) tells Docker to look in the current folder for the 'Dockerfile'
+    # that was just created, and build the image from it
+    build: .
+    
+    # This maps port 5000 inside the container to port 5000 on clients computer
+    # (YourComputerPort : ContainerPort)
+    # This is how to open http://localhost:5000 in the browser
+    ports:
+      - "5000:5000"
+      
+    # This securely passes the contents of the local .env file into the container at runtime
+    # This is done instead of copying the .env file in the Dockerfile, so the secret
+    # API key never accidentally gets copied into the image itself.
+    env_file:
+      - ".env"

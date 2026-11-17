@@ -7,6 +7,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- GeoSearch CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-geosearch@4.2.0/dist/geosearch.css" />
 
     <style>
         body { font-family: sans-serif; margin: 20px; }
@@ -38,8 +40,10 @@
 
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+<!-- GeoSearch JS -->
+<script src="https://unpkg.com/leaflet-geosearch@latest/dist/geosearch.umd.js"></script>
 <script>
+
     // 1. Set up the map, centered on DigiPen
     const initialCoords = [47.6886, -122.1502];
     const map = L.map('map').setView(initialCoords, 5);
@@ -50,9 +54,31 @@
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
+    // 2.1 Add the GeoSearch control
+    const provider = new GeoSearch.OpenStreetMapProvider();
+    const searchControl = new GeoSearch.GeoSearchControl({
+        provider: provider,
+        style: 'bar', // 'bar' shows a permanent input, 'button' shows a magnifying glass
+        showMarker: false, // We have our own marker
+        autoClose: true,
+    });
+    map.addControl(searchControl);
+
     // 3. Add a draggable marker
     const marker = L.marker(initialCoords, { draggable: true }).addTo(map);
 
+    // 3.1 Listen for search results to move marker and fetch data
+    map.on('geosearch/showlocation', (result) => {
+        const newLatLng = [result.location.y, result.location.x];
+        console.log('Search result:', result);
+        marker.setLatLng(newLatLng);
+        map.setView(newLatLng, 10);
+
+        document.getElementById('info').innerText = 
+         `Selected: Lat ${newLatLng[0].toFixed(4)}, Lng ${newLatLng[1].toFixed(4)}`;
+
+         fetchAirQuality(newLatLng[0], newLatLng[1]);
+    })
     // 4. When the user finishes dragging, grab coords and query Flask
     marker.on('dragend', () => {
         const pos = marker.getLatLng();
@@ -66,7 +92,7 @@
         const resultsDiv = document.getElementById('results');
         resultsDiv.innerHTML = 'Loading...';
 
-        fetch(`/aqi/coords?lat=${lat}&lng=${lng}&radius=25000`)
+        fetch(`/aqi/coords?lat=${lat}&lng=${lng}&radius=2500`)
             .then(res => res.json())
             .then(data => {
                 if (data.error) {
@@ -88,17 +114,25 @@
                     const country = loc.country ? loc.country.name : 'Unknown';
                     html += `<li><strong>${loc.name}</strong> (${country})`;
 
-                    if (loc.sensors && loc.sensors.length > 0) {
-                        html += '<ul>';
-                        loc.sensors.forEach(sensor => {
-                            const p = sensor.parameter;
-                            html += `<li>${p.displayName || p.name} (${p.units})</li>`;
+                    if (loc.latest_measurements && loc.latest_measurements.length > 0) {
+                        html += "<ul>";
+                        loc.latest_measurements.forEach(reading => {
+                            const sensor = loc.sensors.find(s => s.id === reading.sensorsId);
+                            if (sensor) {
+                                const p = sensor.parameter;
+                                const time = new Date(reading.datetime.utc).toLocaleString();
+                                html += `<li>${p.displayName || p.name}: <strong>${reading.value}${p.units}</strong> (${time})</li>`;
+                            }
                         });
-                        html += '</ul>';
+                        html += `</ul>`;
+                    } else {
+                    if (loc.sensors && loc.sensors.length > 0) {
+                       html += ` <em>(no recent readings)</em>`;
                     }
-                    html += '</li>';
+                }
+                html += '</li>';
                 });
-                html += '</ul>';
+                html += `</ul>`;
                 resultsDiv.innerHTML = html;
             })
             .catch(err => {
