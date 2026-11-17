@@ -21,3 +21,26 @@ services:
     # API key never accidentally gets copied into the image itself.
     env_file:
       - ".env"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: aqi_user
+      POSTGRES_PASSWORD: aqi_password
+      POSTGRES_DB: aqi_db
+    ports:
+      - "5432:5432"
+    volumes: 
+      - postgres_data:/var/lib/postgresql/data
+  
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+volumes:
+  postgres_data:

@@ -2,6 +2,11 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import login_user, login_required, logout_user, current_user
 from .models import db, User, Reading
+import requests
+import os
+from datetime import datetime
+
+OPENAQ_API_KEY = os.environ.get("OPENAQ_API_KEY")
 
 main = Blueprint('main', __name__)
 
@@ -79,3 +84,45 @@ def logout():
 def map_page():
     """Serves map functionality for global data"""
     return render_template("map.html")
+
+# API 
+@main.route("/aqi/coords")
+def get_aqi_by_coords():
+    """Receive lat/lng from the map and query OpenAQ by proximity"""
+
+    lat = request.args.get("lat")
+    lng = request.args.get("lng")
+    radius = request.args.get("radius", 2500) # 25000 meters, max 250km?
+
+    if not lat or not lng:
+        return jsonify({"error": "Missing lat/lng parameters"}), 400
+
+    url = "https://api.openaq.org/v3/locations"
+    headers = {"X-API-Key": OPENAQ_API_KEY}
+    params = {
+        "coordinates": f"{lat},{lng}",
+        "radius": radius,
+        "limit": 1
+    }
+
+    response = requests.get(url, headers=headers, params=params)
+
+    if response.status_code != 200:
+        return jsonify({"error": "Failed to fetch locations"}), response.status_code
+
+    locations = response.json().get("results", [])
+
+    for loc in locations: 
+        latest_url = f"https://api.openaq.org/v3/locations/{loc['id']}/latest"
+        latest_response = requests.get(latest_url, headers=headers)
+
+        if latest_response.status_code == 200:
+            readings = latest_response.json().get("results", [])
+            print(f"Location {loc['id']} ({loc['name']}): {len(readings)} readings")
+            for r in readings:
+                print(f"  - {r.get('value')} at {r.get('datetime', {}).get('utc')}")
+            loc["latest_measurements"] = readings
+        else:
+            loc["latest_measurements"] = []
+               
+    return jsonify({"results": locations})
