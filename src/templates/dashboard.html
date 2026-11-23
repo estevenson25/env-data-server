@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; }
+        .card {border: 1px solid #ccc; padding: 20px; border-radius: 8px; max-width: 400px; background: #f9f9f9;}
+        .status-online { color: green; font-weight: bold; }
+        .status-offline {color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Welcome, {{user.username}}!</h1>
+
+    <div>
+        <h2>Your Kit Status</h2>
+        {% if is_online %}
+            <p class="status-online">🟢 Kit is Online</p>
+            <p><strong>PM1:</strong> {{ reading.pm1 }} µg/m³</p>
+            <p><strong>PM2.5:</strong> {{ reading.pm25 }} µg/m³</p>
+            <p><strong>PM10:</strong> {{ reading.pm10 }} µg/m³</p>
+        {% else %}
+            <p class="status-offline">🔴 Kit is Offline</p>
+            <p>No readings have been received.</p>
+            {% endif %}
+    </div>
+
+    <br>
+    <a href="/map">Global Map</a>
+    <a href="/trends">Trends</a>
+    <a href="/logout">Logout</a>
+</body>
+</html>
