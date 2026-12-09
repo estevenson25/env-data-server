@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!-- 
+    trends.html
+    
+    This page renders the Chart.js line graph for the users local sensor data.
+    It fetches the last 100 readings from the backend API and converts 
+    the UTC timestamps into the user's local timezone.
+-->
 <html>
     <head>
         <title>Air Quality Trends</title>
@@ -20,11 +27,13 @@
     <body>
         <h1 style="text-align: center;">Local Air Quality Trends</h1>
 
+        <!-- Chart container -->
         <div class="chart-container">
             <canvas id="myChart"></canvas>
         </div>
 
         <br>
+        <!-- Navigation -->
         <div style="text-align: center;">
             <a href="/dashboard">Back to Dashboard</a>
             <a href="/map">Global Map</a>
@@ -35,6 +44,8 @@
             fetch('/api/trends-data', { credentials: 'same-origin' })
                 .then(response => response.json())
                 .then(data => {
+                    
+                    // Convert timestamp to local browser time
                     const localLabels = data.labels.map(utcString => {
                         const date = new Date(utcString);
                         return date.toLocaleString([], { 

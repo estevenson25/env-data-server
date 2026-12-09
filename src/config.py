@@ -1,10 +1,20 @@
+"""
+config.py
+
+This module loads environment variables and defines configuration
+settings for the Flask application.
+"""
+
+# Standard library imports
 import os
+
+#Third-party imports
 from dotenv import load_dotenv
 
-# load environment variables from .env file
+# Load environment variables from .env file
 load_dotenv()
 
-# create a class to hold configuration settings
+# Create a class to hold configuration settings
 class Config:
     # SECRET_KEY is used to cryptographically sign session cookies.
     # it needs to be a random string, this will later be in .env file

@@ -1,9 +1,6 @@
-# Tell Docker Compose which version of the syntax to use 
-# This is now obsolete as Compose always uses most recent schema to validate - we should test it without
+# Docker Compose configuration for the Localized Environmental Data Server.
+# Defines the Flask web app, PostgreSQL database, and pgAdmin services.
 
-
-# 'services' is where the different pieces of our app are defined
-# Right now that piece is just the web server
 services:
   web:
     # The period (.) tells Docker to look in the current folder for the 'Dockerfile'

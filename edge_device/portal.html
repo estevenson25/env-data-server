@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+	portal.html
+
+	This is a setup page hosted locally of the Raspberry Pi during the captive portal
+	phase. It collets the user's home wifi credentials and their web app username to
+	start the provisioning process.
+--->
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AQI Kit Setup</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; text-align: center; }
+        form { max-width: 300px; margin: auto; }
+        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; }
+    </style>
+</head>
+<body>
+    <h1>AQI Kit Setup</h1>
+    <p>Connect your kit to your home Wi-Fi.</p>
+
+    <!-- The form submits the data to the /connect route in portal.py -->
+    <form action="/connect" method="POST">
+        <input type="text" name="ssid" placeholder="Wi-Fi Name (SSID)" required>
+        <input type="password" name="password" autocomplete="one-time-code" placeholder="Wi-Fi Password" required>
+	<input type="username" name="username" autocapitalize="none" placeholder="Your Web App Username" required>
+        <button type="submit">Connect</button>
+    </form>
+</body>
+</html>

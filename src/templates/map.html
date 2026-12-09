@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!-- 
+    map.html
+    
+    This page serves the interactive global map using Leaflet.js.
+    It allows users to search or drag a marker to fetch OpenAQ data 
+    for monitoring stations within a 2.5km radius.
+-->
 <html>
 <head>
     <title>Air Quality Map</title>
@@ -31,6 +38,7 @@
     </style>
 </head>
 <body>
+    <!-- Navigation Links -->
 <div style="text-align: center;">
             <a href="/dashboard">Back to Dashboard</a>
             <a href="/logout">Logout</a>
@@ -39,6 +47,7 @@
 
 <h1>Drag the Marker to Find Air Quality Innit</h1>
 
+<!-- Map and Data containers -->
 <div id="map"></div>
 <div id="info">Drag the marker to a location...</div>
 <div id="results"></div>
@@ -53,7 +62,7 @@
     const initialCoords = [47.6886, -122.1502];
     const map = L.map('map').setView(initialCoords, 5);
 
-    // 2. Add OpenStreetMap tiles (no API key needed)
+    // 2. Add OpenStreetMap tiles
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
@@ -64,7 +73,7 @@
     const searchControl = new GeoSearch.GeoSearchControl({
         provider: provider,
         style: 'bar', // 'bar' shows a permanent input, 'button' shows a magnifying glass
-        showMarker: false, // We have our own marker
+        showMarker: false, 
         autoClose: true,
     });
     map.addControl(searchControl);
@@ -92,7 +101,7 @@
         fetchAirQuality(pos.lat, pos.lng);
     });
 
-    // 5. Fetch air quality data from your Flask backend
+    // 5. Fetch air quality data from the Flask backend
     function fetchAirQuality(lat, lng) {
         const resultsDiv = document.getElementById('results');
         resultsDiv.innerHTML = 'Loading...';
@@ -106,6 +115,7 @@
                     return;
                 }
 
+                // If the backend returns cached data, it will be inside data.data
                 const locations = data.results || [];
 
                 if (locations.length === 0) {

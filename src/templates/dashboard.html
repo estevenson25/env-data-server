@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!-- 
+    dashboard.html
+    
+    This page serves as the main user interface. It uses Jinja templating
+    to conditionally show either the onboarding instructions (if no kit is linked) 
+    or the live sensor data, AQI status, and location.
+-->
 <html>
 <head>
     <title>Dashboard</title>
@@ -13,19 +20,42 @@
     <h1>Welcome, {{user.username}}!</h1>
 
     <div>
-        <h2>Your Kit Status</h2>
-        {% if is_online %}
-            <p class="status-online">🟢 Kit is Online</p>
-            <p><strong>PM1:</strong> {{ reading.pm1 }} µg/m³</p>
-            <p><strong>PM2.5:</strong> {{ reading.pm25 }} µg/m³</p>
-            <p><strong>PM10:</strong> {{ reading.pm10 }} µg/m³</p>
-        {% else %}
-            <p class="status-offline">🔴 Kit is Offline</p>
-            <p>No readings have been received.</p>
+        <!-- Check if user has linked a device (API key exists) -->
+        {% if user.api_key_hash %}
+            <h2>Your Kit Status</h2>
+
+            <!-- Check if the kit has sent data recently -->
+            {% if is_online %}
+                <p class="status-online">🟢 Kit is Online</p>
+                <p><strong>PM1:</strong> {{ reading.pm1 }} µg/m³</p>
+                <p><strong>PM2.5:</strong> {{ reading.pm25 }} µg/m³</p>
+                <p><strong>PM10:</strong> {{ reading.pm10 }} µg/m³</p>
+                
+                <!-- Display the color-coded AQI badge -->                
+                {% if aqi_info %}
+                    <p><strong>Air Quality:</strong> <span style="background-color: {{ aqi_info.color }}; color: white; padding: 4px 8px; border-radius: 4px;">{{ aqi_info.status }}</span></p>
+                {% endif %}
+                <p><strong>Location:</strong> {{ user.latitude }}, {{ user.longitude }}</p>
+            {% else %}
+                <p class="status-offline">🔴 Kit is Offline</p>
+                <p>No readings have been received.</p>
             {% endif %}
+        
+        <!-- If no API key exists, show onboarding instructions -->
+        {% else %}
+            <h2 style="color: orangered; font-weight: bold;">No Kit connected</h2>
+            <p>To link your new sensor kit, follow these steps:</p>
+            <ol style="text-align: left; margin-left: 20px;">
+                <li>Plug the power into your AQI Kit</li>
+                <li>On your phone, go to Wi-Fi settings and connect to <strong>AQI-Kit-Setup</strong> (Password: <code>password</code>).</li>
+                <li>Open your browser and go to <strong>http://neverssl.com</strong>.</li>
+                <li>Enter your home Wi-Fi details and your username.</li>
+            </ol>
+        {% endif %}        
     </div>
 
     <br>
+    <!-- Navigation -->
     <a href="/map">Global Map</a>
     <a href="/trends">Trends</a>
     <a href="/logout">Logout</a>
