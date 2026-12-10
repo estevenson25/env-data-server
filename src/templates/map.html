@@ -40,14 +40,20 @@
 <body>
     <!-- Navigation Links -->
 <div style="text-align: center;">
+        {% if current_user.is_authenticated %}
             <a href="/dashboard">Back to Dashboard</a>
             <a href="/logout">Logout</a>
+        {% else %}
+            <a href="/login">Login</a>
+        {% endif %}
 </div>
 <br>
 
 <h1>Drag the Marker to Find Air Quality Innit</h1>
 
 <!-- Map and Data containers -->
+ <div id="local-sensor-data" style="margin-bottom: 10px; padding: 10px; background: #e1f5fe; border-radius: 5px; font-weight: bold; display: none;">
+Loading local sensor data...</div>
 <div id="map"></div>
 <div id="info">Drag the marker to a location...</div>
 <div id="results"></div>
@@ -60,7 +66,7 @@
 
     // 1. Set up the map, centered on DigiPen
     const initialCoords = [47.6886, -122.1502];
-    const map = L.map('map').setView(initialCoords, 5);
+    const map = L.map('map').setView(initialCoords, 10);
 
     // 2. Add OpenStreetMap tiles
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -80,6 +86,9 @@
 
     // 3. Add a draggable marker
     const marker = L.marker(initialCoords, { draggable: true }).addTo(map);
+
+    // 3.05 Add marker for local sensor
+    let localSensorMarker = null;
 
     // 3.1 Listen for search results to move marker and fetch data
     map.on('geosearch/showlocation', (result) => {
@@ -101,6 +110,55 @@
         fetchAirQuality(pos.lat, pos.lng);
     });
 
+        function fetchLocalSensor() {
+        fetch('/api/local-sensor')
+        .then(res => res.json())
+        .then(data => {
+            const localDiv = document.getElementById('local-sensor-data');
+
+            // If the kit has data, show it
+            if (data.pm25 !== undefined) {
+                localDiv.style.display = 'block';
+
+                if (data.is_online) {
+                    // Kit is online (blue)
+                    localDiv.style.background = '#e1f5fe';
+                    localDiv.innerHTML = `<strong>My Kit (Online):</strong> PM2.5: ${data.pm25} µg/m³ | PM10: ${data.pm10} µg/m³`;
+                    
+                    if (data.latitude && data.longitude) {
+                        if (!localSensorMarker) {
+                            localSensorMarker = L.circleMarker([data.latitude, data.longitude], {
+                                radius: 10, fillColor: "#007bff", color: "#fff", weight: 2, fillOpacity: 0.8
+                            }).addTo(map);
+                        } else {
+                            localSensorMarker.setLatLng([data.latitude, data.longitude]);
+                            localSensorMarker.setStyle({ fillColor: "#007bff" });
+                        }
+                        localSensorMarker.bindPopup(`<strong>My Kit (Online)</strong><br>PM2.5: ${data.pm25} µg/m³`).openPopup();
+                    }
+                } else {
+                    // Kit is offline (grey)
+                    localDiv.style.background = '#e0e0e0'; 
+                    localDiv.innerHTML = `<strong>My Kit (Offline):</strong> No recent readings.`;
+                    
+                    if (data.latitude && data.longitude) {
+                        if (!localSensorMarker) {
+                            localSensorMarker = L.circleMarker([data.latitude, data.longitude], {
+                                radius: 10, fillColor: "#888888", color: "#fff", weight: 2, fillOpacity: 0.8
+                            }).addTo(map);
+                        } else {
+                            localSensorMarker.setLatLng([data.latitude, data.longitude]);
+                            localSensorMarker.setStyle({ fillColor: "#888888" });
+                        }
+                        localSensorMarker.bindPopup(`<strong>My Kit (Offline)</strong><br>Last known location`).openPopup();
+                    }
+                }
+            }
+        })
+        .catch(err => console.error("Error loading local data:", err));
+    }
+
+    fetchLocalSensor();
     // 5. Fetch air quality data from the Flask backend
     function fetchAirQuality(lat, lng) {
         const resultsDiv = document.getElementById('results');
@@ -127,8 +185,9 @@
                 let html = `<h3>Found ${locations.length} station(s)</h3><ul>`;
                 locations.forEach(loc => {
                     const country = loc.country ? loc.country.name : 'Unknown';
-                    html += `<li><strong>${loc.name}</strong> (${country})`;
-
+                    const staleText = loc.is_stale ? "<span style='color: red;'>Stale Data</span>" : "";
+                    const aqiBadge = `<span style="background-color: ${loc.aqi_color}; color: white; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 5px;">${loc.aqi_status}</span>`;
+                    html += `<li><strong>${loc.name}</strong> (${country}) ${staleText} ${aqiBadge}`;
                     if (loc.latest_measurements && loc.latest_measurements.length > 0) {
                         html += "<ul>";
                         loc.latest_measurements.forEach(reading => {

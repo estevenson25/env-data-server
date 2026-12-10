@@ -2,104 +2,140 @@
 <!-- 
     trends.html
     
-    This page renders the Chart.js line graph for the users local sensor data.
-    It fetches the last 100 readings from the backend API and converts 
-    the UTC timestamps into the user's local timezone.
+    This page renders the Chart.js line graphs for the user's local sensor data.
+    It displays two charts:
+    1. Live Data (raw 6-second readings from the Reading table)
+    2. Hourly Trends (aggregated summaries from the HourlyReading table)
 -->
 <html>
     <head>
         <title>Air Quality Trends</title>
         <!-- Load Chart.js from CDN -->
-         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-         <style>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <style>
             body { font-family: sans-serif; margin: 40px; }
             .chart-container {
                 width: 80%;
                 max-width: 800px;
                 margin: auto;
+                margin-bottom: 40px;
                 padding: 20px;
                 border: 1px solid #ccc;
                 border-radius: 8px;
                 box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-         </style>
+            }
+            h2 { text-align: center; }
+        </style>
     </head>
     <body>
-        <h1 style="text-align: center;">Local Air Quality Trends</h1>
-
-        <!-- Chart container -->
-        <div class="chart-container">
-            <canvas id="myChart"></canvas>
-        </div>
-
-        <br>
-        <!-- Navigation -->
+         <!-- Navigation -->
         <div style="text-align: center;">
             <a href="/dashboard">Back to Dashboard</a>
             <a href="/map">Global Map</a>
         </div>
+        <br>
+        <h1 style="text-align: center;">Local Air Quality Trends</h1>
 
+        <!-- CHART 1: LIVE DATA -->
+        <div class="chart-container">
+            <h2>Live Data</h2>
+            <canvas id="liveChart"></canvas>
+        </div>
+
+        <!-- CHART 2: HOURLY AVERAGES -->
+        <div class="chart-container">
+            <h2>Hourly Trends</h2>
+            <canvas id="hourlyChart"></canvas>
+        </div>
         <script>
-            // 1. Fetch data from API
+            // Helper function to format timestamps into local time
+            function formatLabels(labels) {
+                return labels.map(utcString => {
+                    const date = new Date(utcString);
+                    return date.toLocaleString([], { 
+                        month: "2-digit", 
+                        day: "2-digit", 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                });
+            }
+
+            // --- CHART 1: LIVE DATA (Raw 6-second readings) ---
             fetch('/api/trends-data', { credentials: 'same-origin' })
                 .then(response => response.json())
                 .then(data => {
-                    
-                    // Convert timestamp to local browser time
-                    const localLabels = data.labels.map(utcString => {
-                        const date = new Date(utcString);
-                        return date.toLocaleString([], { 
-                            year:"numeric",
-                            month:"2-digit",
-                            day:"2-digit",
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit' });
-                    });
-                    
-                    // Get canvas element
-                    const ctx = document.getElementById('myChart').getContext('2d');
-
-                    // Create the chart
+                    const ctx = document.getElementById('liveChart').getContext('2d');
                     new Chart(ctx, {
                         type: 'line',
                         data: {
-                            labels: localLabels, //timestamps
+                            labels: formatLabels(data.labels),
                             datasets: [
                                 {
                                     label: 'PM1 (µg/m³)',
                                     data: data.pm1,
-                                    borderColor: 'rgba(0, 128, 0, 1)',
-                                    backgroundColor: 'rgba(0, 128, 0, 0.2)',
+                                    borderColor: 'green',
                                     tension: 0.1
                                 },
                                 {
                                     label: 'PM2.5 (µg/m³)',
                                     data: data.pm25,
-                                    borderColor: 'rgba(255, 99, 132, 1)',
-                                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                                    borderColor: 'red', 
                                     tension: 0.1 
                                 },
                                 {
                                     label: 'PM10 (µg/m³)',
                                     data: data.pm10,
-                                    borderColor: 'rgba(54, 162, 235, 1)',
-                                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                                    borderColor: 'blue',
+                                    tension: 0.1
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: { legend: { position: 'top' } }
+                        }
+                    });
+                })
+                .catch(error => console.error('Error loading live chart data:', error));
+
+            // --- CHART 2: HOURLY DATA (Aggregated summaries) ---
+            fetch('/api/hourly-trends-data', { credentials: 'same-origin' })
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('hourlyChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: formatLabels(data.labels),
+                            datasets: [
+                                { 
+                                    label: 'Avg PM1 (µg/m³)', 
+                                    data: data.pm1, 
+                                    borderColor: 'green', 
+                                    tension: 0.1 
+                                },
+                                { 
+                                    label: 'Avg PM2.5 (µg/m³)', 
+                                    data: data.pm25, 
+                                    borderColor: 'red', 
+                                    tension: 0.1 
+                                },
+                                { 
+                                    label: 'Avg PM10 (µg/m³)', 
+                                    data: data.pm10, 
+                                    borderColor: 'blue', 
                                     tension: 0.1 
                                 }
                             ]
                         },
                         options: {
                             responsive: true,
-                            plugins: {
-                                legend: {
-                                    position: 'top',
-                                }
-                            }
+                            plugins: { legend: { position: 'top' } }
                         }
                     });
                 })
-                .catch(error => console.error('Error loading chart data:', error));
+                .catch(error => console.error('Error loading hourly chart data:', error));
         </script>
     </body>
 </html>

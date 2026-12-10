@@ -73,6 +73,13 @@ def run_aggregation():
     db.session.commit()
     print(f"Successfully aggregated {len(hourly_groups)} hours of data.")
 
+    # After aggregating, delete raw data to prevent bloat
+    cutoff_date = datetime.now(UTC) - timedelta(days=1)
+    deleted_count = Reading.query.filter(Reading.timestamp < cutoff_date).delete()
+    db.session.commit()
+
+    print(f"Deleted {deleted_count} readings older than yesterday")
+
 @click.command('aggregate')
 def aggregate_command():
     """Run the hourly data aggregation."""

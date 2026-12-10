@@ -16,10 +16,11 @@ from datetime import datetime, UTC, timedelta
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import login_user, login_required, logout_user, current_user
+from sqlalchemy import or_, and_
 import requests
 
 # Local application imports
-from .models import db, User, Reading, OpenAQCache
+from .models import db, User, Reading, HourlyReading, OpenAQCache
 from .aqi_calc import get_aqi_status
 
 # Load environment variables
@@ -224,15 +225,20 @@ def get_aqi_by_coords():
     lng = float(lng_str)
 
     # Check cache: look for a recent request for these coordinates to prevent rate limits
-    cutoff = datetime.now() - timedelta(hours=24)
+    cutoff = datetime.now(UTC) - timedelta(hours=24)
+    margin = 0.02
     existing_cache = OpenAQCache.query.filter(
-        OpenAQCache.latitude == lat,
-        OpenAQCache.longitude == lng,
-        OpenAQCache.timestamp >= cutoff,
+        and_(
+            OpenAQCache.latitude >= (lat - margin),
+            OpenAQCache.latitude <= (lat + margin),
+            OpenAQCache.longitude >= (lng - margin),
+            OpenAQCache.longitude <= (lng + margin),
+            OpenAQCache.timestamp >= cutoff
+        )
     ).first()
 
     if existing_cache:
-        return jsonify({"source": "cache", "data": existing_cache.data})
+        return jsonify({"source": "cache", "results": json.loads(existing_cache.data)})
 
     # Fetch API: if no cache exists, query the OpenAQ API
     url = "https://api.openaq.org/v3/locations"
@@ -252,17 +258,45 @@ def get_aqi_by_coords():
 
     # Fetch latest: OpenAQ locations return metadata, so the latest readings are fetched 
     for loc in locations: 
+        
+        # Set color coding for out of date or archived data
+        loc["aqi_status"] = "Unknown"
+        loc["aqi_color"] = "gray"
+        loc["is_stale"] = False
+
         latest_url = f"https://api.openaq.org/v3/locations/{loc['id']}/latest"
         latest_response = requests.get(latest_url, headers=headers)
 
         if latest_response.status_code == 200:
             readings = latest_response.json().get("results", [])
-            print(f"Location {loc['id']} ({loc['name']}): {len(readings)} readings")
-            for r in readings:
-                print(f"  - {r.get('value')} at {r.get('datetime', {}).get('utc')}")
             loc["latest_measurements"] = readings
         else:
             loc["latest_measurements"] = []
+
+        # FInd pm2.5 sensor id
+        pm25_sensor_id = None
+        for l in loc["sensors"]:
+            if l.get("parameter",{}).get("name") == "pm25":
+                pm25_sensor_id = l["id"]
+                break
+
+        # Use the id to find the reading
+        if pm25_sensor_id:
+            for reading in readings:
+                if reading["sensorsId"] == pm25_sensor_id:
+                    pm25_value = reading["value"]
+                    time_str = reading["datetime"]["utc"]
+
+                    aqi = get_aqi_status(pm25_value)
+                    loc["aqi_status"] = aqi["status"]
+                    loc["aqi_color"] = aqi["color"]
+
+                    time_obj = datetime.fromisoformat(time_str.replace('Z', '+00:00'))
+                    time_diff = datetime.now(UTC) - time_obj
+                    if time_diff.days > 7:
+                        loc["is_stale"] = True
+
+                    break
 
         # Save cache: store API response as a JSON string into PostgreSQL
         data_to_cache = json.dumps(locations)
@@ -294,7 +328,45 @@ def trends():
 
     return jsonify(chart_data)
 
-
-
+@main.route("/api/hourly-trends-data")
+@login_required
+def hourly_trends():
+    """Fetches hourly aggregated data for the long-term chart."""
+    # Fetch the newest 100 hourly readings
+    readings = HourlyReading.query.filter_by(user_id=current_user.id).order_by(HourlyReading.timestamp.desc()).limit(100).all()
     
+    # Reverse so chart is chronological
+    readings.reverse()
+
+    chart_data = {"labels": [], "pm1": [], "pm25": [], "pm10": []}
+
+    for reading in readings:
+        chart_data["labels"].append(reading.timestamp.isoformat())
+        chart_data["pm1"].append(reading.avg_pm1)
+        chart_data["pm25"].append(reading.avg_pm25)
+        chart_data["pm10"].append(reading.avg_pm10)
+
+    return jsonify(chart_data)
+
+@main.route("/api/local-sensor")
+@login_required
+def local_sensor():
+    latest_reading = Reading.query.filter_by(user_id=current_user.id).order_by(Reading.timestamp.desc()).first()
+    if not latest_reading:
+        return jsonify({})
+
+    # Calculate online status
+    now = datetime.now(UTC)
+    ts = latest_reading.timestamp
+    is_online = (now - ts).total_seconds() < 60
+    
+    return jsonify({
+        "pm1": latest_reading.pm1, 
+        "pm10": latest_reading.pm10,
+        "pm25": latest_reading.pm25,
+        "timestamp": latest_reading.timestamp.isoformat(),
+        "latitude": current_user.latitude,
+        "longitude": current_user.longitude,
+        "is_online": is_online
+    }) 
 
