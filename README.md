@@ -34,10 +34,11 @@ cd env-data-server
 ```
 
 * Create a `.env` file in the root directory (use `.env.example` as a template):
-
+```
 SECRET_KEY=your_random_secret_string_here
 OPENAQ_API_KEY=your_openaq_key_here
 DATABASE_URL=postgresql://aqi_user:aqi_password@db:5432/aqi_db
+```
 
 ### 3. Run the Containers
 ```
@@ -77,7 +78,9 @@ sudo apt install python3-flask python3-requests python3-dotenv python3-serial
 ```
 
 * Create a `.env` file on the Pi for the Google Geolocation key:
+```
 GOOGLE_API_KEY=your_google_key_here
+```
 
 * Provisioning (The Captive Portal)
 - Plug the Pi into power.
