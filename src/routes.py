@@ -178,6 +178,9 @@ def upload():
     # Because API keys are hashed, loop through users to find match
     this_user = None
     for user in User.query.all():
+        # Skip users who haven't provisioned a kit yet
+        if user.api_key_hash is None:
+            continue
         if check_password_hash(user.api_key_hash, api_key):
             this_user = user
             break

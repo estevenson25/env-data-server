@@ -55,7 +55,7 @@ def connect():
 		# Wait for network to stabilize and then request API key
 		time.sleep(15)
 		try:
-			flask_url = "http://estevenson.local:5000/api/provision"
+			flask_url = "http://YOUR_SERVER_IP_HERE:5000/api/provision"
 			print(f"Attempting to provision via {flask_url}...")
 			response = requests.post(flask_url, json={"username": username})
 			print("Response status:", response.status_code)
@@ -65,7 +65,8 @@ def connect():
 				api_key = response.json().get("api-key")
 
 				# Save key locally so sender.py can use it
-				with open("/home/estevenson6/api_key.txt", "w") as f:
+				api_key_path = os.path.expanduser("~/api_key.txt")
+				with open(api_key_path, "w") as f:
 					f.write(api_key)
 				print("Successfully provisioned API key.")
 

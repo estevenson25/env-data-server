@@ -51,4 +51,8 @@ def create_app():
     from .aggregate import init_app as init_aggregate
     init_aggregate(app)
 
+    # Start background scheduler for data aggregation
+    from .aggregate import start_scheduler
+    start_scheduler(app)
+
     return app

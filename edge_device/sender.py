@@ -80,12 +80,13 @@ def get_location():
 # Hardware and network configuration
 PORT = '/dev/serial0'
 BAUD = 9600
-WINDOWS_IP = '192.168.66.232'
+WINDOWS_IP = 'YOUR_SERVER_IP_HERE' # Replace with the IP of your Flask server
 URL = f'http://{WINDOWS_IP}:5000/api/upload'
 
 # Load the API key given by captive portal
 try:
-	with open("/home/estevenson6/api_key.txt", "r") as f:
+	api_key_path = os.path.expanduser("~/api_key.txt")
+	with open(api_key_path, "r") as f:
 		API_KEY = f.read().strip()
 except FileNotFoundError:
 	print("Error: api_key.txt not found. Please run the captive portal setup.")

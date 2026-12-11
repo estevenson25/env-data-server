@@ -1,0 +1,87 @@
+========================================================================
+THIRD-PARTY LICENSES AND ATTRIBUTIONS
+Localized Environmental Data Server (AQI Kit)
+========================================================================
+
+This project would not be possible without the following open-source 
+tools, libraries, and data providers. I am grateful for their 
+contributions to the community.
+
+------------------------------------------------------------------------
+1. DATA SOURCES
+------------------------------------------------------------------------
+
+* OpenAQ
+  Website: https://openaq.org
+  Terms: Used in accordance with OpenAQ's open data policies. OpenAQ 
+  requires attribution as the access point for the data. The original 
+  data sources and their specific licenses (e.g., CC BY 4.0) are 
+  provided within the API responses.
+
+* Google Geolocation API
+  Website: https://developers.google.com/maps/documentation/geolocation/overview
+  Terms: Subject to the Google Maps Platform Terms of Service.
+
+------------------------------------------------------------------------
+2. SOFTWARE LIBRARIES (Backend & Infrastructure)
+------------------------------------------------------------------------
+
+* Flask
+  License: BSD-3-Clause
+  Website: https://flask.palletsprojects.com
+
+* SQLAlchemy
+  License: MIT
+  Website: https://www.sqlalchemy.org
+
+* Flask-SQLAlchemy
+  License: BSD-3-Clause
+  Website: https://flask-sqlalchemy.palletsprojects.com
+
+* Flask-Login
+  License: MIT
+  Website: https://flask-login.readthedocs.io
+
+* APScheduler
+  License: MIT
+  Website: https://apscheduler.readthedocs.io
+
+* python-dotenv
+  License: BSD-3-Clause
+  Website: https://github.com/theskumar/python-dotenv
+
+* Requests
+  License: Apache-2.0
+  Website: https://requests.readthedocs.io
+
+* Pytest
+  License: MIT
+  Website: https://pytest.org
+
+------------------------------------------------------------------------
+3. SOFTWARE LIBRARIES (Frontend)
+------------------------------------------------------------------------
+
+* Leaflet.js
+  License: BSD-2-Clause
+  Website: https://leafletjs.com
+
+* Chart.js
+  License: MIT
+  Website: https://www.chartjs.org
+
+* OpenStreetMap (Map Tiles)
+  License: Open Database License (ODbL) / © OpenStreetMap contributors
+  Website: https://www.openstreetmap.org
+
+* Leaflet GeoSearch
+  License: MIT
+  Website: https://github.com/smeijer/leaflet-geosearch
+
+------------------------------------------------------------------------
+4. HARDWARE
+------------------------------------------------------------------------
+
+* Plantower PMS5003 Particulate Sensor
+  Datasheet: PTQ3004-2015 (V1.0)
+  Website: http://www.plantower.com
