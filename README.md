@@ -77,6 +77,7 @@ GOOGLE_API_KEY=your_google_key_here
 - The Pi will connect, fetch its API key, and start sending data!
 
 ## Project Structure
+```
 env-data-server/
 ├── src/                 # Flask backend (routes, models, aqi_calc, aggregate)
 ├── tests/               # Pytest automated tests
@@ -85,3 +86,4 @@ env-data-server/
 ├── docker-compose.yml   # Multi-container orchestration
 ├── requirements.txt     # Python dependencies
 └── README.md
+```
